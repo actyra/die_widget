@@ -544,6 +544,41 @@ QString DIE_Widget::getInfoFileName(const QString &sName)
     return sResult;
 }
 
+void DIE_Widget::showFindings()
+{
+    if (!ui->treeViewResult->selectionModel()) {
+        return;
+    }
+
+    QModelIndexList listIndexes = ui->treeViewResult->selectionModel()->selectedIndexes();
+
+    if (listIndexes.isEmpty()) {
+        return;
+    }
+
+    const QModelIndex index = listIndexes.at(0).sibling(listIndexes.at(0).row(), COLUMN_STRING);
+    const QStringList listMessages = index.data(Qt::UserRole + ScanItemModel::UD_MESSAGES).toStringList();
+
+    QList<QString> listText;
+    listText.append(QString("%1: %2").arg(tr("Result"), index.data().toString()));
+    listText.append(QString("%1: %2").arg(tr("Signature"), index.data(Qt::UserRole + ScanItemModel::UD_INFO).toString()));
+    listText.append(QString());
+
+    if (listMessages.isEmpty()) {
+        listText.append(tr("This signature did not log any details for this result."));
+    } else {
+        listText.append(QString("%1 (%2):").arg(tr("Messages logged before this result"), QString::number(listMessages.count())));
+        listText.append(listMessages);
+    }
+
+    DialogTextInfo dialogInfo(this);
+    dialogInfo.setGlobal(getShortcuts(), getGlobalOptions());
+    dialogInfo.setTitle(tr("Findings"));
+    dialogInfo.setStringList(listText);
+
+    dialogInfo.exec();
+}
+
 void DIE_Widget::copyResult()
 {
     if (!ui->treeViewResult->selectionModel()) {
@@ -622,6 +657,14 @@ void DIE_Widget::on_treeViewResult_customContextMenuRequested(const QPoint &pos)
             connect(&actionCopy, SIGNAL(triggered()), this, SLOT(copyResult()));
 
             contextMenu.addAction(&actionCopy);
+
+            QAction actionFindings(tr("Show findings"), this);
+            connect(&actionFindings, SIGNAL(triggered()), this, SLOT(showFindings()));
+
+            // File type rows, such as PE64, do not come from a signature.
+            if (!ui->treeViewResult->model()->data(index, Qt::UserRole + ScanItemModel::UD_INFO).toString().isEmpty()) {
+                contextMenu.addAction(&actionFindings);
+            }
 
             contextMenu.exec(ui->treeViewResult->viewport()->mapToGlobal(pos));
         }

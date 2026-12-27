@@ -78,6 +78,7 @@ private slots:
     void enableControls(bool bState);
     QString getInfoFileName(const QString &sName);
     void copyResult();
+    void showFindings();
     void on_pushButtonDieScanDirectory_clicked();
     void on_toolButtonElapsedTime_clicked();
     void on_treeViewResult_clicked(const QModelIndex &index);
